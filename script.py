@@ -5,6 +5,7 @@ import pyautogui
 import pytesseract
 import pandas as pd
 from PIL import Image
+import re
 
 def list_and_execute_catalog():
     program_data_path = r"C:\ProgramData"
@@ -73,7 +74,9 @@ def list_and_execute_catalog():
 
             time.sleep(4)
             pyautogui.press("enter")
-            time.sleep(2)
+            time.sleep(3)
+            pyautogui.press("enter")
+            time.sleep(3)
             pyautogui.press("enter")
 
             print("Catálogo executado com sucesso.")
@@ -95,42 +98,71 @@ if __name__ == "__main__":
 
 pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 
-def capturar_tabela(scrolls=5, delay=2):
-    """
-    Captura screenshots da tela rolando para baixo
-    e aplica OCR para extrair código e descrição.
-    """
+# Lista de categorias possíveis
+CATEGORIAS = [
+    "Nº Conversão", "Aplicação", "Ano", "Eixo", 
+    "Especificações", "Grupo", "Histórico de substituições", 
+    "Mais informações", "Sugestão de produtos"
+]
+
+def extrair_por_categoria(texto):
+    """Separa blocos de texto por categoria detectada."""
+    linhas = [l.strip() for l in texto.split("\n") if l.strip()]
+    dados = {}
+    categoria_atual = None
+    buffer = []
+
+    for linha in linhas:
+        if any(cat in linha for cat in CATEGORIAS):
+            if categoria_atual and buffer:
+                dados[categoria_atual] = " | ".join(buffer).strip()
+            categoria_atual = next(cat for cat in CATEGORIAS if cat in linha)
+            buffer = []
+        else:
+            if categoria_atual:
+                buffer.append(linha)
+
+    if categoria_atual and buffer:
+        dados[categoria_atual] = " | ".join(buffer).strip()
+
+    return dados
+
+def extrair_dados_item():
+    """Captura OCR da tela inteira e organiza por categorias encontradas."""
+    screenshot = pyautogui.screenshot()
+    screenshot.save("screenshot_item.png")
+
+    texto = pytesseract.image_to_string(Image.open("screenshot_item.png"), lang="por")
+    dados = extrair_por_categoria(texto)
+
+    # Código + Descrição
+    codigo, descricao = "", ""
+    match = re.search(r"(\d{3,}-[A-Z0-9]+)\s+(.*)", texto)
+    if match:
+        codigo, descricao = match.groups()
+
+    dados["Código"] = codigo
+    dados["Descrição"] = descricao
+
+    return dados
+
+def capturar_catalogo(itens=50, delay=2):
+    """Percorre catálogo item a item usando seta para baixo."""
     resultados = []
-
-    for i in range(scrolls):
-        # Tirar screenshot da tela inteira
-        screenshot = pyautogui.screenshot()
-        screenshot.save("screenshot.png")
-
-        # Usar OCR para extrair texto
-        texto = pytesseract.image_to_string(Image.open("screenshot.png"), lang="por")
-
-        # Quebrar em linhas
-        for linha in texto.split("\n"):
-            if linha.strip() == "":
-                continue
-            # Tenta separar código e descrição
-            partes = linha.split(" ", 1)  # separa só a primeira ocorrência
-            if len(partes) == 2:
-                codigo, descricao = partes
-                resultados.append([codigo.strip(), descricao.strip()])
-
-        # Rolar para baixo
-        pyautogui.scroll(-500)  
+    for i in range(itens):
+        dados_item = extrair_dados_item()
+        resultados.append(dados_item)
+        pyautogui.press("down")
         time.sleep(delay)
-
     return resultados
 
-# Captura dados rolando a tabela
-dados = capturar_tabela(scrolls=10)
 
-# Salva em CSV
-df = pd.DataFrame(dados, columns=["Código", "Descrição"])
-df.to_csv("catalogo.csv", index=False, encoding="utf-8-sig")
+print("Processo de extração iniciado...")
 
-print("Dados salvos em catalogo.csv")
+dados = capturar_catalogo(itens=10, delay=2)
+
+# Pandas lida com dicionários de chaves variáveis (categorias só se aparecerem)
+df = pd.DataFrame(dados)
+df.to_csv("catalogo_detalhado.csv", index=False, encoding="utf-8-sig")
+
+print("Extração concluída em catalogo_detalhado.csv")
