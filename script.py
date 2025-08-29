@@ -100,7 +100,7 @@ pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tessera
 
 # Lista de categorias possíveis
 CATEGORIAS = [
-    "Nº Conversão", "Aplicação", "Ano", "Eixo", 
+    "Código", "Descrição", "Nº Conversão", "Aplicação", "Ano", "Eixo", 
     "Especificações", "Grupo", "Histórico de substituições", 
     "Mais informações", "Sugestão de produtos"
 ]
@@ -108,12 +108,12 @@ CATEGORIAS = [
 def extrair_por_categoria(texto):
     """Separa blocos de texto por categoria detectada."""
     linhas = [l.strip() for l in texto.split("\n") if l.strip()]
-    dados = {}
+    dados = {cat: "" for cat in CATEGORIAS}  # garante todas as chaves
     categoria_atual = None
     buffer = []
 
     for linha in linhas:
-        if any(cat in linha for cat in CATEGORIAS):
+        if any(cat in linha for cat in CATEGORIAS if cat not in ["Código", "Descrição"]):
             if categoria_atual and buffer:
                 dados[categoria_atual] = " | ".join(buffer).strip()
             categoria_atual = next(cat for cat in CATEGORIAS if cat in linha)
@@ -136,13 +136,11 @@ def extrair_dados_item():
     dados = extrair_por_categoria(texto)
 
     # Código + Descrição
-    codigo, descricao = "", ""
     match = re.search(r"(\d{3,}-[A-Z0-9]+)\s+(.*)", texto)
     if match:
-        codigo, descricao = match.groups()
-
-    dados["Código"] = codigo
-    dados["Descrição"] = descricao
+        dados["Código"], dados["Descrição"] = match.groups()
+    else:
+        dados["Código"], dados["Descrição"] = "", ""
 
     return dados
 
@@ -156,13 +154,12 @@ def capturar_catalogo(itens=50, delay=2):
         time.sleep(delay)
     return resultados
 
-
 print("Processo de extração iniciado...")
 
-dados = capturar_catalogo(itens=10, delay=2)
+dados = capturar_catalogo(itens=5, delay=2)
 
-# Pandas lida com dicionários de chaves variáveis (categorias só se aparecerem)
-df = pd.DataFrame(dados)
+# Cria DataFrame garantindo todas as colunas na mesma ordem
+df = pd.DataFrame(dados, columns=CATEGORIAS)
 df.to_csv("catalogo_detalhado.csv", index=False, encoding="utf-8-sig")
 
 print("Extração concluída em catalogo_detalhado.csv")
