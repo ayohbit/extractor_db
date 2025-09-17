@@ -72,9 +72,4 @@ O script faz o seguinte:
   - Rola para baixo (`pyautogui.scroll(-500)`) e repete por um número definido de scrolls.
 - Cria um DataFrame com Pandas e salva em CSV.
 
-## Limitações
-- Dependente da resolução e layout da tela: A extração via screenshot assume que a tabela está visível e formatada de forma simples (código seguido de descrição).
-- OCR pode falhar com textos borrados, fontes não padrão ou ruído na imagem. Ajuste o parâmetro `lang="por"` se necessário.
-- Não há tratamento de erros avançado para falhas no OCR ou na execução do executável.
-## Licença
-Este script é de domínio público. Use por sua conta e risco.
+Contribuições são bem-vindas!
