@@ -1,6 +1,6 @@
 # Automação de Execução e Extração de Catálogo
 
-Este script Python automatiza a execução de um programa de catálogo localizado em pastas específicas no diretório `C:\ProgramData` e realiza a extração de dados de uma tabela exibida na tela usando capturas de tela (screenshots), OCR (Reconhecimento Óptico de Caracteres) e salvamento em um arquivo CSV.
+Este script Python automatiza a execução de um programa de catálogo(baixecatalogo.com.br) localizado em pastas específicas no diretório `C:\ProgramData` e realiza a extração de dados de uma tabela exibida na tela usando capturas de tela (screenshots), OCR (Reconhecimento Óptico de Caracteres) e salvamento em um arquivo CSV.
 
 ## Descrição
 
